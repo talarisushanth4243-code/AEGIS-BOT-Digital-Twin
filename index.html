@@ -1,0 +1,2176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AEGIS-BOT // Mobile &amp; Tactical 3D Companion</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: '#0B1F3A',
+            royal: '#0284C7',
+          },
+          fontFamily: {
+            mono: ['"JetBrains Mono"', '"Fira Code"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Three.js & OrbitControls CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" crossorigin="anonymous"></script>
+
+  <!-- MediaPipe Hands & Camera Utils CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <style>
+    /* ===================================================================== */
+    /* THEME VARIABLES: LIGHT MODE (DEFAULT) & DARK MODE                     */
+    /* ===================================================================== */
+    :root {
+      color-scheme: light;
+      --bg-canvas: #F1F5F9;
+      --bg-grid: rgba(2, 132, 199, 0.05);
+      --bg-header: rgba(255, 255, 255, 0.94);
+      --bg-card: #FFFFFF;
+      --bg-sub: #F8FAFC;
+      --bg-btn: #F1F5F9;
+      --bg-btn-hover: #E2E8F0;
+      --border-card: #CBD5E1;
+      --border-sub: #E2E8F0;
+      --text-primary: #0B1F3A;
+      --text-body: #1E293B;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --accent-blue: #0284C7;
+      --accent-emerald: #059669;
+      --accent-amber: #D97706;
+      --card-shadow: 0 4px 20px -4px rgba(11, 31, 58, 0.08), 0 1px 3px rgba(11, 31, 58, 0.05);
+      --slider-track: #CBD5E1;
+      --slider-thumb: #0284C7;
+      --slider-thumb-border: #FFFFFF;
+      --viewport-border: #94A3B8;
+      --hud-pill-bg: rgba(255, 255, 255, 0.92);
+      --hud-pill-text: #0B1F3A;
+      --hud-pill-border: #CBD5E1;
+    }
+
+    html.dark {
+      color-scheme: dark;
+      --bg-canvas: #050911;
+      --bg-grid: rgba(34, 211, 238, 0.03);
+      --bg-header: rgba(5, 9, 17, 0.92);
+      --bg-card: rgba(11, 18, 32, 0.95);
+      --bg-sub: rgba(5, 9, 17, 0.85);
+      --bg-btn: #0F172A;
+      --bg-btn-hover: #1E293B;
+      --border-card: rgba(34, 211, 238, 0.22);
+      --border-sub: #1E293B;
+      --text-primary: #F8FAFC;
+      --text-body: #E2E8F0;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --accent-blue: #22D3EE;
+      --accent-emerald: #10B981;
+      --accent-amber: #F59E0B;
+      --card-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      --slider-track: #1E293B;
+      --slider-thumb: #22D3EE;
+      --slider-thumb-border: #083344;
+      --viewport-border: rgba(34, 211, 238, 0.35);
+      --hud-pill-bg: rgba(5, 9, 17, 0.86);
+      --hud-pill-text: #E2E8F0;
+      --hud-pill-border: rgba(34, 211, 238, 0.3);
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--text-body);
+      transition: background-color 0.22s ease, color 0.22s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tac-header {
+      background-color: var(--bg-header);
+      border-bottom: 1px solid var(--border-card);
+      backdrop-filter: blur(10px);
+    }
+
+    .tac-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-card);
+      box-shadow: var(--card-shadow);
+      transition: background-color 0.22s ease, border-color 0.22s ease;
+    }
+
+    .tac-sub {
+      background-color: var(--bg-sub);
+      border: 1px solid var(--border-sub);
+    }
+
+    .tac-btn {
+      background-color: var(--bg-btn);
+      border: 1px solid var(--border-card);
+      color: var(--text-primary);
+      touch-action: manipulation;
+    }
+    .tac-btn:hover {
+      background-color: var(--bg-btn-hover);
+    }
+
+    .tac-title { color: var(--text-primary); }
+    .tac-sec   { color: var(--text-secondary); }
+    .tac-muted { color: var(--text-muted); }
+
+    .hud-pill {
+      background-color: var(--hud-pill-bg);
+      color: var(--hud-pill-text);
+      border: 1px solid var(--hud-pill-border);
+      backdrop-filter: blur(6px);
+    }
+
+    .viewport-frame {
+      border: 1.5px solid var(--viewport-border);
+    }
+
+    /* Haptic-style press feedback for mobile D-Pad & action chips */
+    .haptic-pad {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.08s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .haptic-pad:active,
+    .haptic-pad.is-pressed {
+      transform: scale(0.92);
+      box-shadow: inset 0 3px 8px rgba(11, 31, 58, 0.22), 0 0 0 3px rgba(2, 132, 199, 0.25);
+    }
+
+    /* Range Sliders */
+    input[type="range"].tac-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      background: var(--slider-track);
+      border-radius: 999px;
+      outline: none;
+      touch-action: pan-y;
+    }
+
+    input[type="range"].tac-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--slider-thumb);
+      border: 2px solid var(--slider-thumb-border);
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.45);
+      cursor: pointer;
+    }
+
+    input[type="range"].tac-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--slider-thumb);
+      border: 2px solid var(--slider-thumb-border);
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.45);
+      cursor: pointer;
+    }
+
+    /* Scrollbar */
+    .tac-scroll::-webkit-scrollbar { width: 6px; }
+    .tac-scroll::-webkit-scrollbar-track { background: transparent; }
+    .tac-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 4px;
+    }
+
+    @keyframes sos-pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.55); }
+      50% { box-shadow: 0 0 16px 3px rgba(217, 119, 6, 0.65); }
+    }
+    .sos-active { animation: sos-pulse 1s infinite; }
+
+    @keyframes overload-pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+      50% { box-shadow: 0 0 16px 2px rgba(220, 38, 38, 0.65); }
+    }
+    .overload-flash { animation: overload-pulse 0.85s infinite; }
+
+    @keyframes demo-glow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.45); }
+      50% { box-shadow: 0 0 18px 3px rgba(2, 132, 199, 0.6); }
+    }
+    .demo-running { animation: demo-glow 1.1s infinite; }
+  </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- TOP STATUS HEADER -->
+  <header class="tac-header sticky top-0 z-40">
+    <div class="max-w-md lg:max-w-[1720px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+
+      <!-- Left: Brand Identity -->
+      <div class="flex items-center gap-2.5">
+        <div class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#0B1F3A] text-white flex items-center justify-center shadow-md shrink-0">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 12c0-4.5 2-7.5 6-8.5 1.2-.3 2 .8 1.2 1.8-.8 1-2.2 1.2-3.2 2.2" />
+            <ellipse cx="12" cy="14" rx="4.2" ry="3" />
+            <path d="M8 13l-4-2M8 15l-4.5 0M8.5 16.5l-3.5 2.5M16 13l4-2M16 15l4.5 0M15.5 16.5l3.5 2.5" />
+          </svg>
+          <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white"></span>
+        </div>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="tac-title text-sm sm:text-lg font-extrabold tracking-tight font-mono">AEGIS-BOT</h1>
+            <span class="text-[9px] sm:text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-600/10 text-[#0284C7] dark:text-cyan-300 border border-sky-600/25">MK-II</span>
+          </div>
+          <p class="tac-sec text-[10px] sm:text-[11px] font-mono truncate">8-LEG OCTOPOD // 5-DOF SCORPION HOOK</p>
+        </div>
+      </div>
+
+      <!-- Right: Theme Pill, WS Link, SOS, E-STOP -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 ml-auto">
+        <!-- System Clock (desktop) -->
+        <div class="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg tac-sub font-mono text-xs">
+          <span class="tac-muted">SYS</span>
+          <span id="sysClock" class="font-bold text-[#0284C7] dark:text-cyan-300">--:--:--</span>
+        </div>
+
+        <!-- Light / Dark Theme Toggle Pill -->
+        <button
+          id="themeToggleBtn"
+          type="button"
+          onclick="toggleTheme()"
+          aria-label="Toggle Light or Dark Theme"
+          class="haptic-pad flex items-center gap-1.5 px-2.5 py-1.5 rounded-full tac-btn font-mono text-[11px] font-bold cursor-pointer shadow-sm"
+        >
+          <span id="themeIcon">☀️</span>
+          <span id="themeLabel">LIGHT</span>
+        </button>
+
+        <!-- WebSocket Status Badge -->
+        <button
+          id="wsBadge"
+          type="button"
+          onclick="connectWebSocket(true)"
+          title="Click to reconnect ws://localhost:8765"
+          class="haptic-pad flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border font-mono text-[10px] sm:text-xs font-bold tracking-wide bg-amber-500/10 border-amber-600/35 text-[#D97706] dark:text-amber-300 cursor-pointer"
+        >
+          <span id="wsDot" class="w-2 h-2 rounded-full bg-[#D97706] animate-pulse"></span>
+          <span id="wsBadgeText" class="hidden sm:inline">SIM // WS:8765</span>
+          <span id="wsBadgeShort" class="sm:hidden">SIM</span>
+        </button>
+
+        <!-- SOS Beacon -->
+        <button
+          id="sosBeaconBtn"
+          type="button"
+          onclick="toggleSosBeacon()"
+          aria-pressed="false"
+          class="haptic-pad flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-600/40 bg-amber-500/10 text-[#D97706] dark:text-amber-300 font-mono text-[11px] font-bold cursor-pointer"
+        >
+          <span>SOS</span>
+          <span id="sosStateLabel" class="px-1 rounded bg-white/80 dark:bg-slate-900/80 text-[9px] text-slate-700 dark:text-slate-300">OFF</span>
+        </button>
+
+        <!-- E-STOP -->
+        <button
+          id="estopBtn"
+          type="button"
+          onclick="toggleEstop()"
+          class="haptic-pad flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#DC2626] hover:bg-red-700 border border-red-400 text-white font-mono text-[11px] sm:text-xs font-extrabold tracking-wider shadow-md cursor-pointer"
+        >
+          <span id="estopBtnLabel">E-STOP</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- E-STOP Active Warning Strip -->
+    <div id="estopBanner" class="hidden bg-red-600 text-white px-3 py-1.5 text-center">
+      <div class="max-w-md lg:max-w-[1720px] mx-auto flex flex-wrap items-center justify-center gap-2 text-xs font-mono font-bold">
+        <span class="animate-pulse">▲ EMERGENCY STOP ENGAGED — ACTUATORS LOCKED ▲</span>
+        <button type="button" onclick="toggleEstop()" class="px-2.5 py-0.5 rounded bg-white text-red-700 font-extrabold cursor-pointer">
+          RE-ARM
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN RESPONSIVE CONTAINER: Mobile Single-Column (max-w-md) -> Desktop 3-Column Grid -->
+  <main class="flex-1 w-full max-w-md lg:max-w-[1720px] mx-auto px-3 sm:px-5 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- =================================================================== -->
+    <!-- COLUMN 1 (MOBILE TOP / DESKTOP LEFT 5 cols):                        -->
+    <!-- 3D DIGITAL TWIN + YOLOv11 HUD + AUTO RESCUE + CHIPS + TOUCH D-PAD   -->
+    <!-- =================================================================== -->
+    <section class="lg:col-span-5 flex flex-col gap-3.5">
+
+      <!-- 1. 3D DIGITAL TWIN + YOLOv11 AI DETECTION HUD -->
+      <article class="tac-card rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#0284C7] dark:bg-cyan-400"></span>
+            <h2 class="tac-title text-xs sm:text-sm font-mono font-extrabold tracking-wide uppercase">
+              1. 3D Digital Twin &amp; YOLOv11
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="setCameraView('iso')" class="haptic-pad text-[10px] font-mono font-bold px-2 py-1 rounded-md tac-btn cursor-pointer">ISO</button>
+            <button type="button" onclick="setCameraView('side')" class="haptic-pad text-[10px] font-mono font-bold px-2 py-1 rounded-md tac-btn cursor-pointer">SIDE</button>
+            <button type="button" onclick="setCameraView('top')" class="haptic-pad text-[10px] font-mono font-bold px-2 py-1 rounded-md tac-btn cursor-pointer">TOP</button>
+            <button
+              type="button"
+              onclick="spawnRescueTarget()"
+              class="haptic-pad text-[10px] font-mono font-extrabold px-2.5 py-1 rounded-md bg-[#D97706] hover:bg-amber-700 text-white shadow-sm cursor-pointer"
+            >
+              + SPAWN TARGET
+            </button>
+          </div>
+        </div>
+
+        <!-- 3D Viewport + Projected YOLOv11 Bounding Box Overlay -->
+        <div id="twinContainer" class="viewport-frame relative w-full aspect-[4/3] sm:aspect-[16/10] min-h-[245px] rounded-xl overflow-hidden bg-[#E2E8F0] dark:bg-slate-950 shadow-inner select-none">
+          <div id="threeMount" class="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing"></div>
+          <canvas id="yoloHudCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+          <!-- Top HUD Strip (non-overlapping on narrow mobile screens) -->
+          <div class="absolute top-2 left-2 right-2 flex items-center justify-between gap-1.5 pointer-events-none">
+            <div class="hud-pill flex items-center gap-1 px-2 py-0.5 rounded-md font-mono text-[9px] sm:text-[10px] font-semibold shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#059669]"></span>
+              <span class="sm:hidden">3D ORBIT</span>
+              <span class="hidden sm:inline">3D TWIN // ORBIT</span>
+            </div>
+
+            <div class="hud-pill px-2 py-0.5 rounded-md font-mono text-[9px] sm:text-[10px] font-bold truncate">
+              <span class="text-[#0284C7] dark:text-cyan-300">YOLO:</span>
+              <span id="hudTargetClass">MEDKIT_SUPPLY</span>
+              <span class="opacity-40">|</span>
+              <span id="hudTargetConf" class="text-[#059669] dark:text-emerald-400">96%</span>
+              <span class="opacity-40">|</span>
+              <span id="hudTargetDist" class="text-[#0284C7] dark:text-cyan-300">24.5 cm</span>
+            </div>
+          </div>
+
+          <!-- Bottom Target & State Strip -->
+          <div class="hud-pill absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2 px-2.5 py-1 rounded-md font-mono text-[10px] pointer-events-none">
+            <div class="flex items-center gap-1.5">
+              <span class="opacity-70">MASS:</span>
+              <span id="hudTargetMass" class="text-[#D97706] font-extrabold">185g</span>
+              <span id="hudTargetCarryState" class="px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-800 text-[9px] font-bold">GROUND</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="hudGaitLabel" class="font-bold text-[#0284C7] dark:text-cyan-300">WAVE</span>
+              <span class="opacity-40">•</span>
+              <span id="hudTailLabel" class="font-bold text-[#D97706] dark:text-amber-300">STOW</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- AUTO RESCUE DEMO BUTTON (1-Tap Judge Demo) -->
+        <button
+          id="autoRescueBtn"
+          type="button"
+          onclick="toggleAutoRescueDemo()"
+          class="haptic-pad w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#0B1F3A] via-[#0284C7] to-[#0284C7] hover:brightness-110 text-white font-mono text-xs sm:text-sm font-extrabold tracking-wider shadow-md flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          <span id="autoRescueLabel">AUTO RESCUE DEMO (1-TAP APPROACH &amp; LIFT)</span>
+        </button>
+
+        <!-- ONE-TAP QUICK ACTION CHIPS FOR 5-DOF SCORPION TAIL -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="tac-sec text-[10px] font-mono font-bold uppercase tracking-wider">5-DOF Scorpion Tail Quick Chips</span>
+            <span id="activePoseBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-sky-600/10 text-[#0284C7] dark:text-cyan-300 border border-sky-600/25">
+              CENTER STOW
+            </span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button type="button" data-pose="ARCH_READY" onclick="triggerScorpionPose('ARCH_READY', this)" class="pose-btn haptic-pad py-2.5 px-2 rounded-xl tac-btn font-mono text-[11px] font-bold text-center cursor-pointer">
+              Arch Ready
+            </button>
+            <button type="button" data-pose="STRIKE_DIP" onclick="triggerScorpionPose('STRIKE_DIP', this)" class="pose-btn haptic-pad py-2.5 px-2 rounded-xl tac-btn font-mono text-[11px] font-bold text-center cursor-pointer">
+              Dip Hook
+            </button>
+            <button type="button" data-pose="HOOK_LIFT" onclick="triggerScorpionPose('HOOK_LIFT', this)" class="pose-btn haptic-pad py-2.5 px-2 rounded-xl tac-btn font-mono text-[11px] font-bold text-center cursor-pointer">
+              Lift Payload
+            </button>
+            <button type="button" data-pose="CENTER_STOW" onclick="triggerScorpionPose('CENTER_STOW', this)" class="pose-btn haptic-pad py-2.5 px-2 rounded-xl bg-[#0284C7] text-white border border-[#0284C7] font-mono text-[11px] font-bold text-center cursor-pointer">
+              Stow
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- MOBILE TOUCH D-PAD & GAIT ENGINE (RIGHT BELOW 3D VIEWPORT) -->
+      <article class="tac-card rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#059669]"></span>
+            <h2 class="tac-title text-xs sm:text-sm font-mono font-extrabold tracking-wide uppercase">
+              Mobile Touch D-Pad &amp; Gaits
+            </h2>
+          </div>
+          <span id="motionStateBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-600/10 border border-emerald-600/30 text-[#059669] dark:text-emerald-300">
+            IDLE // HOLD
+          </span>
+        </div>
+
+        <!-- 3 Gaits -->
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-gait="WAVE_6" onclick="selectGait('WAVE_6')" class="gait-btn haptic-pad py-2 px-1.5 rounded-xl bg-[#0284C7] text-white border border-[#0284C7] font-mono text-[11px] font-bold cursor-pointer">
+            Wave Gait
+            <span class="block text-[9px] opacity-80 font-normal">High Torque</span>
+          </button>
+          <button type="button" data-gait="TRIPOD_4" onclick="selectGait('TRIPOD_4')" class="gait-btn haptic-pad py-2 px-1.5 rounded-xl tac-btn font-mono text-[11px] font-bold cursor-pointer">
+            Tetrapod
+            <span class="block text-[9px] tac-muted font-normal">Fast 4-4</span>
+          </button>
+          <button type="button" data-gait="LIMP_7" onclick="selectGait('LIMP_7')" class="gait-btn haptic-pad py-2 px-1.5 rounded-xl tac-btn font-mono text-[11px] font-bold cursor-pointer">
+            7-Leg Limp
+            <span class="block text-[9px] text-[#D97706] font-normal">FL Fault</span>
+          </button>
+        </div>
+
+        <!-- Large Thumb-Friendly Mobile Touch D-Pad -->
+        <div class="flex flex-col items-center py-1">
+          <div class="grid grid-cols-3 gap-2.5 w-full max-w-[280px]">
+            <div></div>
+            <button type="button" data-dir="FWD" onclick="sendMove('FWD', this)" class="dpad-btn haptic-pad h-14 rounded-2xl tac-btn flex flex-col items-center justify-center font-mono font-extrabold shadow-sm cursor-pointer">
+              <span class="text-base leading-none text-[#0284C7] dark:text-cyan-300">▲</span>
+              <span class="text-[10px] mt-1">FWD</span>
+            </button>
+            <div></div>
+
+            <button type="button" data-dir="LEFT" onclick="sendMove('LEFT', this)" class="dpad-btn haptic-pad h-14 rounded-2xl tac-btn flex flex-col items-center justify-center font-mono font-extrabold shadow-sm cursor-pointer">
+              <span class="text-base leading-none text-[#0284C7] dark:text-cyan-300">◀</span>
+              <span class="text-[10px] mt-1">LEFT</span>
+            </button>
+
+            <button type="button" data-dir="STOP" onclick="sendMove('STOP', this)" class="dpad-btn haptic-pad h-14 rounded-2xl bg-[#D97706] hover:bg-amber-700 text-white border border-amber-500 flex flex-col items-center justify-center font-mono font-extrabold shadow-md cursor-pointer">
+              <span class="text-sm leading-none">■</span>
+              <span class="text-[10px] mt-1">STOP</span>
+            </button>
+
+            <button type="button" data-dir="RIGHT" onclick="sendMove('RIGHT', this)" class="dpad-btn haptic-pad h-14 rounded-2xl tac-btn flex flex-col items-center justify-center font-mono font-extrabold shadow-sm cursor-pointer">
+              <span class="text-base leading-none text-[#0284C7] dark:text-cyan-300">▶</span>
+              <span class="text-[10px] mt-1">RIGHT</span>
+            </button>
+
+            <div></div>
+            <button type="button" data-dir="REV" onclick="sendMove('REV', this)" class="dpad-btn haptic-pad h-14 rounded-2xl tac-btn flex flex-col items-center justify-center font-mono font-extrabold shadow-sm cursor-pointer">
+              <span class="text-[10px] mb-1">REV</span>
+              <span class="text-base leading-none text-[#0284C7] dark:text-cyan-300">▼</span>
+            </button>
+            <div></div>
+          </div>
+          <p class="tac-muted text-[10px] font-mono mt-2 hidden sm:block">Keys: W/A/S/D or Arrows • Space = Stop • 1–4 = Tail Poses</p>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- COLUMN 2 (DESKTOP CENTER 4 cols): WEIGHT CAPACITY + HAND GESTURES   -->
+    <!-- =================================================================== -->
+    <section class="lg:col-span-4 flex flex-col gap-3.5">
+
+      <!-- 2. SCORPION WEIGHT CAPACITY TRACKER -->
+      <article class="tac-card rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#D97706]"></span>
+            <h2 class="tac-title text-xs sm:text-sm font-mono font-extrabold tracking-wide uppercase">
+              2. Scorpion Weight Capacity
+            </h2>
+          </div>
+          <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/10 text-[#D97706] dark:text-amber-300 border border-amber-500/30">
+            SAFE MAX 350g
+          </span>
+        </div>
+
+        <!-- Overload Alert (>350g) -->
+        <div id="overloadAlert" class="hidden overload-flash rounded-xl bg-red-50 dark:bg-red-950/90 border-2 border-[#DC2626] px-3 py-2.5 font-mono text-xs text-red-800 dark:text-red-200 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#DC2626] animate-ping shrink-0"></span>
+            <div>
+              <div class="font-extrabold text-[#DC2626] dark:text-red-300">OVERLOAD ALERT (&gt;350g)</div>
+              <div class="text-[10px] opacity-90">Torque limit exceeded! Drop payload immediately.</div>
+            </div>
+          </div>
+          <button type="button" onclick="triggerScorpionPose('STRIKE_DIP')" class="haptic-pad shrink-0 px-2.5 py-1.5 rounded-lg bg-[#DC2626] text-white text-[10px] font-extrabold cursor-pointer">
+            DROP
+          </button>
+        </div>
+
+        <!-- Lifted Weight & Servo Current -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="tac-sub rounded-xl p-3">
+            <div class="tac-muted text-[10px] font-mono font-bold">LIFTED PAYLOAD</div>
+            <div class="mt-1 flex items-baseline gap-1 font-mono">
+              <span id="payloadWeightVal" class="tac-title text-2xl sm:text-3xl font-extrabold">0</span>
+              <span class="text-xs font-bold text-[#0284C7] dark:text-cyan-300">g</span>
+              <span class="tac-muted text-[11px] ml-0.5">/ 350g</span>
+            </div>
+          </div>
+
+          <div class="tac-sub rounded-xl p-3">
+            <div class="tac-muted text-[10px] font-mono font-bold">SERVO CURRENT</div>
+            <div class="mt-1 flex items-baseline gap-1 font-mono">
+              <span id="tailCurrentVal" class="text-2xl sm:text-3xl font-extrabold text-[#D97706] dark:text-amber-300">0.45</span>
+              <span class="text-xs font-bold text-[#D97706]">A</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Capacity Utilization Bar -->
+        <div class="tac-sub rounded-xl p-3">
+          <div class="flex items-center justify-between text-[11px] font-mono mb-1.5">
+            <span class="tac-sec font-bold">UTILIZATION</span>
+            <span id="torquePctText" class="font-extrabold text-[#0284C7] dark:text-cyan-300">0%</span>
+          </div>
+          <div class="w-full h-3.5 rounded-full bg-slate-200 dark:bg-slate-900 overflow-hidden p-0.5">
+            <div
+              id="torqueBar"
+              class="h-full rounded-full transition-all duration-300"
+              style="width: 0%; background: linear-gradient(90deg, #059669 0%, #0284C7 100%);"
+            ></div>
+          </div>
+          <div class="flex justify-between text-[9px] font-mono tac-muted mt-1">
+            <span>0g</span>
+            <span>175g (50%)</span>
+            <span>350g SAFE</span>
+            <span class="text-[#DC2626] font-bold">&gt;350g WARN</span>
+          </div>
+        </div>
+
+        <!-- 3 Manual Joint Sliders (Yaw, Arch, Hook) -->
+        <div class="space-y-3 pt-2 border-t border-[var(--border-sub)]">
+          <div class="tac-sec text-[10px] font-mono font-bold uppercase tracking-wider">Manual 5-DOF Joint Sliders</div>
+
+          <div>
+            <div class="flex justify-between text-[11px] font-mono mb-1">
+              <label for="sliderYaw" class="tac-title font-bold">Yaw (Turret Base)</label>
+              <span id="valYaw" class="font-extrabold text-[#0284C7] dark:text-cyan-300">90°</span>
+            </div>
+            <input id="sliderYaw" type="range" min="0" max="180" value="90" oninput="onJointSlider('yaw', this.value, 'valYaw')" class="tac-slider w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px] font-mono mb-1">
+              <label for="sliderArch" class="tac-title font-bold">Arch (Boom1 + Boom2)</label>
+              <span id="valArch" class="font-extrabold text-[#0284C7] dark:text-cyan-300">117°</span>
+            </div>
+            <input id="sliderArch" type="range" min="0" max="180" value="117" oninput="onJointSlider('arch', this.value, 'valArch')" class="tac-slider w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px] font-mono mb-1">
+              <label for="sliderHook" class="tac-title font-bold">Hook (Red Stinger)</label>
+              <span id="valHook" class="font-extrabold text-[#D97706] dark:text-amber-300">108°</span>
+            </div>
+            <input id="sliderHook" type="range" min="0" max="180" value="108" oninput="onJointSlider('hook', this.value, 'valHook')" class="tac-slider w-full" />
+          </div>
+        </div>
+      </article>
+
+      <!-- 3. WEBCAM HAND-GESTURE CONTROL (MEDIAPIPE HANDS CDN) -->
+      <article class="tac-card rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#0284C7] dark:bg-cyan-400"></span>
+            <h2 class="tac-title text-xs sm:text-sm font-mono font-extrabold tracking-wide uppercase">
+              3. Hand-Gesture Pilot
+            </h2>
+          </div>
+
+          <button
+            id="webcamBtn"
+            type="button"
+            onclick="toggleWebcamHandTrack()"
+            class="haptic-pad px-3 py-1.5 rounded-lg bg-[#0284C7] hover:bg-sky-700 text-white font-mono text-[11px] font-bold shadow-sm cursor-pointer"
+          >
+            Enable Camera
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
+          <div class="sm:col-span-7 relative min-h-[160px] rounded-xl overflow-hidden bg-slate-900 border border-[var(--border-card)] flex items-center justify-center">
+            <video id="gestureVideo" class="hidden" playsinline muted></video>
+            <canvas id="gestureCanvas" class="w-full h-full object-cover"></canvas>
+
+            <div id="gesturePlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-3 bg-[#F8FAFC] dark:bg-slate-950/95">
+              <svg class="w-8 h-8 text-[#0284C7] opacity-65 mb-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8" />
+                <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+              </svg>
+              <p class="tac-title font-mono text-xs font-bold">MediaPipe Hands Standby</p>
+              <p id="gestureStatusMsg" class="tac-muted font-mono text-[10px] mt-0.5">Tap Enable Camera to pilot by hand</p>
+            </div>
+          </div>
+
+          <div class="sm:col-span-5 tac-sub rounded-xl p-2.5 flex flex-col justify-between gap-2">
+            <div>
+              <div class="tac-muted text-[9px] font-mono font-bold uppercase mb-1">Detected Gesture</div>
+              <div id="gestureBadge" class="w-full px-2 py-1.5 rounded-lg tac-btn font-mono text-[10.5px] font-extrabold text-center">
+                STANDBY
+              </div>
+            </div>
+
+            <div class="space-y-1 text-[10px] font-mono">
+              <div class="tac-muted uppercase border-b border-[var(--border-sub)] pb-0.5 font-bold">Map</div>
+              <div class="flex justify-between"><span class="tac-sec">Open Palm</span><span class="text-[#0284C7] font-bold">ARCH</span></div>
+              <div class="flex justify-between"><span class="tac-sec">Closed Fist</span><span class="text-[#D97706] font-bold">LIFT</span></div>
+              <div class="flex justify-between"><span class="tac-sec">Hand Tilt</span><span class="text-[#059669] font-bold">STEER</span></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- COLUMN 3 (DESKTOP RIGHT 3 cols): BATTERY, TELEMETRY & EVENT LOG     -->
+    <!-- =================================================================== -->
+    <section class="lg:col-span-3 flex flex-col gap-3.5">
+
+      <!-- 4. 2S LIPO BATTERY & TELEMETRY PANEL -->
+      <article class="tac-card rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#059669]"></span>
+            <h2 class="tac-title text-xs sm:text-sm font-mono font-extrabold tracking-wide uppercase">
+              4. Battery &amp; Telemetry
+            </h2>
+          </div>
+          <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded tac-sub tac-sec">2S 2600mAh</span>
+        </div>
+
+        <!-- Battery Gauge -->
+        <div class="tac-sub rounded-xl p-3 space-y-2.5">
+          <div class="flex items-end justify-between gap-2">
+            <div>
+              <div class="tac-muted text-[10px] font-mono font-bold uppercase">2S LiPo Charge</div>
+              <div class="flex items-baseline gap-0.5 font-mono">
+                <span id="battPctVal" class="text-3xl sm:text-4xl font-extrabold text-[#059669] leading-none">95</span>
+                <span class="text-base font-extrabold text-[#059669]">%</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 text-right font-mono">
+              <div class="px-1.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-[var(--border-sub)]">
+                <div class="tac-muted text-[8px] font-bold">VOLT</div>
+                <div id="battVoltVal" class="text-xs font-extrabold text-[#0284C7] dark:text-cyan-300">8.31V</div>
+              </div>
+              <div class="px-1.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-[var(--border-sub)]">
+                <div class="tac-muted text-[8px] font-bold">DRAW</div>
+                <div id="battAmpVal" class="text-xs font-extrabold text-[#D97706] dark:text-amber-300">1.6A</div>
+              </div>
+              <div class="px-1.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-[var(--border-sub)]">
+                <div class="tac-muted text-[8px] font-bold">TIME</div>
+                <div id="battRuntimeVal" class="text-xs font-extrabold text-[#059669] dark:text-emerald-300">92m</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="battSegments" class="grid grid-cols-12 gap-1 h-3.5" aria-label="2S LiPo battery bar"></div>
+        </div>
+
+        <!-- Active Capability Badges -->
+        <div class="space-y-1.5">
+          <div class="tac-muted text-[10px] font-mono font-bold uppercase tracking-wider">Active Capabilities</div>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-600/10 border border-emerald-600/30 text-[#059669] dark:text-emerald-300 font-mono text-[10px] font-bold">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#059669]"></span>8-Leg Walk
+            </span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-600/10 border border-sky-600/30 text-[#0284C7] dark:text-cyan-300 font-mono text-[10px] font-bold">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#0284C7]"></span>5-DOF Hook
+            </span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-600/10 border border-amber-600/30 text-[#D97706] dark:text-amber-300 font-mono text-[10px] font-bold">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>350g Lift
+            </span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-600/10 border border-indigo-600/30 text-indigo-700 dark:text-indigo-300 font-mono text-[10px] font-bold">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>YOLOv11 AI
+            </span>
+          </div>
+        </div>
+
+        <!-- IMU & Sonar -->
+        <div class="grid grid-cols-2 gap-2">
+          <div class="tac-sub rounded-xl p-2.5">
+            <div class="tac-muted text-[9px] font-mono font-bold mb-1">IMU ATTITUDE</div>
+            <div class="font-mono text-[11px] space-y-0.5">
+              <div class="flex justify-between"><span class="tac-muted">PITCH</span><span id="telemPitch" class="font-extrabold text-[#0284C7] dark:text-cyan-300">+0.8°</span></div>
+              <div class="flex justify-between"><span class="tac-muted">ROLL</span><span id="telemRoll" class="font-extrabold text-[#0284C7] dark:text-cyan-300">-0.3°</span></div>
+            </div>
+            <div class="mt-1.5 h-1.5 w-full rounded bg-slate-200 dark:bg-slate-800 relative overflow-hidden">
+              <div id="attitudeHorizonBar" class="absolute top-0 bottom-0 left-1/2 w-6 -ml-3 bg-[#0284C7] dark:bg-cyan-400 rounded transition-transform duration-150"></div>
+            </div>
+          </div>
+
+          <div class="tac-sub rounded-xl p-2.5">
+            <div class="flex items-center justify-between text-[9px] font-mono font-bold mb-1">
+              <span class="tac-muted">SONAR</span>
+              <span id="sonarStatusPill" class="px-1.5 py-0.2 rounded bg-emerald-600/15 text-[#059669] dark:text-emerald-300 text-[8px] font-extrabold">CLEAR</span>
+            </div>
+            <div class="flex items-baseline gap-1 font-mono mt-1">
+              <span id="telemSonar" class="tac-title text-xl font-extrabold">25</span>
+              <span class="text-[11px] font-bold text-[#0284C7] dark:text-cyan-300">cm</span>
+            </div>
+            <div class="tac-muted text-[9px] font-mono mt-0.5">HC-SR04 FRONT</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- LIVE MISSION EVENT LOG -->
+      <article class="tac-card rounded-2xl p-3.5 sm:p-4 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#0284C7] dark:bg-cyan-400"></span>
+            <h2 class="tac-title text-xs font-mono font-extrabold tracking-wide uppercase">
+              Mission Event Log
+            </h2>
+          </div>
+          <button type="button" onclick="clearMissionLog()" class="haptic-pad text-[10px] font-mono font-bold px-2 py-0.5 rounded-md tac-btn cursor-pointer">
+            CLEAR
+          </button>
+        </div>
+
+        <div id="missionLog" class="tac-scroll tac-sub h-[210px] lg:h-[310px] overflow-y-auto rounded-xl p-2 space-y-1.5 font-mono text-[10.5px]"></div>
+      </article>
+
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // AEGIS-BOT LIGHT/DARK MOBILE COMPANION & 3D DIGITAL TWIN CONTROLLER
+    // =========================================================================
+    const WS_URL = "ws://localhost:8765";
+    const SAFE_MAX_WEIGHT_G = 350;
+
+    const POSE_CONFIG = {
+      ARCH_READY:  { label: "Arch Ready",  tailRad: [0.0,  0.30, -0.40, -0.25,  0.20], sliders: { yaw: 90, arch: 107, hook: 101 } },
+      STRIKE_DIP:  { label: "Dip Hook",    tailRad: [0.0, -0.50,  0.40,  0.35, -0.25], sliders: { yaw: 90, arch: 61,  hook: 76 } },
+      HOOK_LIFT:   { label: "Hook & Lift", tailRad: [0.0,  0.15, -0.20, -0.15,  0.55], sliders: { yaw: 90, arch: 99,  hook: 122 } },
+      CENTER_STOW: { label: "Center Stow", tailRad: [0.0,  0.48, -0.68, -0.42,  0.32], sliders: { yaw: 90, arch: 117, hook: 108 } }
+    };
+
+    const RESCUE_CATALOG = [
+      { cls: "MEDKIT_SUPPLY", weight: 185, conf: 0.96, color: "#0284C7", shape: "box" },
+      { cls: "RADIO_BEACON",  weight: 120, conf: 0.94, color: "#059669", shape: "cyl" },
+      { cls: "O2_MINI_TANK",  weight: 310, conf: 0.92, color: "#D97706", shape: "cyl" },
+      { cls: "BATTERY_PACK",  weight: 265, conf: 0.93, color: "#0369A1", shape: "box" },
+      { cls: "CONCRETE_SLAB", weight: 420, conf: 0.89, color: "#DC2626", shape: "box" },
+      { cls: "STEEL_VALVE",   weight: 385, conf: 0.88, color: "#DC2626", shape: "cyl" }
+    ];
+
+    const state = {
+      theme: "light",
+      ws: null,
+      wsConnected: false,
+      wsRetryTimer: null,
+      estop: false,
+      sosBeacon: false,
+      gait: "WAVE_6",
+      moveDir: "STOP",
+      activePose: "CENTER_STOW",
+      tailTargetRad: [...POSE_CONFIG.CENTER_STOW.tailRad],
+      tailCurrRad: [...POSE_CONFIG.CENTER_STOW.tailRad],
+      payloadAttached: false,
+      targetCatalogIdx: 0,
+      targetMeta: { ...RESCUE_CATALOG[0] },
+      demoRunning: false,
+      demoTimers: [],
+      telemetry: {
+        battery_pct: 95,
+        battery_v: 8.31,
+        battery_a: 1.6,
+        payload_g: 0,
+        tail_a: 0.45,
+        sonar_cm: 24.5,
+        pitch: 0.8,
+        roll: -0.3
+      },
+      webcamActive: false,
+      handsInstance: null,
+      cameraInstance: null,
+      lastGestureCmd: null,
+      lastGestureTime: 0
+    };
+
+    // -------------------------------------------------------------------------
+    // THEME TOGGLE (LIGHT DEFAULT <-> DARK)
+    // -------------------------------------------------------------------------
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle("dark");
+      state.theme = isDark ? "dark" : "light";
+      document.getElementById("themeIcon").textContent = isDark ? "🌙" : "☀️";
+      document.getElementById("themeLabel").textContent = isDark ? "DARK" : "LIGHT";
+      apply3DThemeColors();
+      addLog("UI", `Switched display theme -> ${state.theme.toUpperCase()} MODE.`, "info");
+    }
+
+    function apply3DThemeColors() {
+      if (!twin.scene || !twin.groundMat) return;
+      const isLight = state.theme === "light";
+
+      // Studio Daylight (#E2E8F0) vs Tactical Dark (#040812)
+      const bgHex = isLight ? 0xE2E8F0 : 0x040812;
+      twin.scene.background.setHex(bgHex);
+      twin.scene.fog.color.setHex(bgHex);
+      twin.groundMat.color.setHex(isLight ? 0xE2E8F0 : 0x060c18);
+
+      // Update grid helper colors cleanly
+      if (twin.floorGrid) {
+        twin.scene.remove(twin.floorGrid);
+      }
+      const grid = new THREE.GridHelper(
+        18,
+        36,
+        isLight ? 0x64748B : 0x0e7490,
+        isLight ? 0xCBD5E1 : 0x0f2538
+      );
+      grid.position.y = 0.002;
+      grid.position.x = -twin.worldOffsetX;
+      twin.scene.add(grid);
+      twin.floorGrid = grid;
+    }
+
+    // -------------------------------------------------------------------------
+    // MISSION EVENT LOGGING
+    // -------------------------------------------------------------------------
+    function addLog(category, message, level = "info") {
+      const logEl = document.getElementById("missionLog");
+      if (!logEl) return;
+
+      const ts = new Date().toTimeString().slice(0, 8);
+      const levelStyles = {
+        info:  "border-[#0284C7] bg-sky-500/5 text-[#0B1F3A] dark:text-slate-200",
+        warn:  "border-[#D97706] bg-amber-500/10 text-[#0B1F3A] dark:text-amber-100",
+        alert: "border-[#DC2626] bg-red-500/10 text-red-900 dark:text-red-200",
+        ok:    "border-[#059669] bg-emerald-500/10 text-[#0B1F3A] dark:text-emerald-100"
+      };
+      const catColor = {
+        info:  "text-[#0284C7] dark:text-cyan-300",
+        warn:  "text-[#D97706] dark:text-amber-300",
+        alert: "text-[#DC2626] dark:text-red-400",
+        ok:    "text-[#059669] dark:text-emerald-300"
+      };
+
+      const row = document.createElement("div");
+      row.className = `px-2 py-1.5 rounded-lg border-l-4 ${levelStyles[level] || levelStyles.info} flex items-start gap-1.5`;
+      row.innerHTML = `
+        <span class="tac-muted shrink-0">[${ts}]</span>
+        <span class="font-extrabold shrink-0 ${catColor[level] || catColor.info}">${category}</span>
+        <span class="break-words">${message}</span>
+      `;
+
+      logEl.prepend(row);
+      while (logEl.children.length > 70) {
+        logEl.removeChild(logEl.lastChild);
+      }
+    }
+
+    function clearMissionLog() {
+      const logEl = document.getElementById("missionLog");
+      if (logEl) logEl.innerHTML = "";
+      addLog("SYS", "Mission event log cleared.", "info");
+    }
+
+    // -------------------------------------------------------------------------
+    // WEBSOCKET SYNC WITH WEBOTS (ws://localhost:8765)
+    // -------------------------------------------------------------------------
+    function connectWebSocket(manual = false) {
+      if (state.ws && (state.ws.readyState === WebSocket.OPEN || state.ws.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
+      if (manual) addLog("LINK", `Connecting to ${WS_URL}...`, "info");
+
+      try {
+        const ws = new WebSocket(WS_URL);
+        state.ws = ws;
+
+        ws.onopen = () => {
+          state.wsConnected = true;
+          updateConnectionBadge();
+          addLog("LINK", `Webots WebSocket connected (${WS_URL}).`, "ok");
+        };
+
+        ws.onmessage = (evt) => {
+          try {
+            applyIncomingTelemetry(JSON.parse(evt.data));
+          } catch (_) {}
+        };
+
+        ws.onerror = () => {};
+
+        ws.onclose = () => {
+          const wasConnected = state.wsConnected;
+          state.wsConnected = false;
+          updateConnectionBadge();
+          if (wasConnected) {
+            addLog("LINK", "Webots disconnected. Using local 3D simulation.", "warn");
+          }
+          clearTimeout(state.wsRetryTimer);
+          state.wsRetryTimer = setTimeout(() => connectWebSocket(false), 4000);
+        };
+      } catch (_) {
+        state.wsConnected = false;
+        updateConnectionBadge();
+      }
+    }
+
+    function sendWs(type, value) {
+      if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+        state.ws.send(JSON.stringify({ type, value }));
+      }
+    }
+
+    function updateConnectionBadge() {
+      const badge = document.getElementById("wsBadge");
+      const dot = document.getElementById("wsDot");
+      const text = document.getElementById("wsBadgeText");
+      const shortTxt = document.getElementById("wsBadgeShort");
+
+      if (state.wsConnected) {
+        badge.className = "haptic-pad flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border font-mono text-[10px] sm:text-xs font-bold tracking-wide bg-emerald-500/15 border-emerald-600/40 text-[#059669] dark:text-emerald-300 cursor-pointer";
+        dot.className = "w-2 h-2 rounded-full bg-[#059669]";
+        text.textContent = "WEBOTS // LIVE";
+        shortTxt.textContent = "LIVE";
+      } else {
+        badge.className = "haptic-pad flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border font-mono text-[10px] sm:text-xs font-bold tracking-wide bg-amber-500/10 border-amber-600/35 text-[#D97706] dark:text-amber-300 cursor-pointer";
+        dot.className = "w-2 h-2 rounded-full bg-[#D97706] animate-pulse";
+        text.textContent = "SIM // WS:8765";
+        shortTxt.textContent = "SIM";
+      }
+    }
+
+    function applyIncomingTelemetry(data) {
+      const t = state.telemetry;
+      if (typeof data.battery_pct === "number") t.battery_pct = data.battery_pct;
+      if (typeof data.battery_v === "number")   t.battery_v = data.battery_v;
+      if (typeof data.battery_a === "number")   t.battery_a = data.battery_a;
+      if (typeof data.sonar_cm === "number")    t.sonar_cm = data.sonar_cm;
+      if (typeof data.pitch === "number")       t.pitch = data.pitch;
+      if (typeof data.roll === "number")        t.roll = data.roll;
+      if (!state.payloadAttached && typeof data.payload_g === "number") t.payload_g = data.payload_g;
+      if (!state.payloadAttached && typeof data.tail_a === "number") t.tail_a = data.tail_a;
+      renderTelemetry();
+    }
+
+    // -------------------------------------------------------------------------
+    // HEADER CONTROLS: SOS & E-STOP
+    // -------------------------------------------------------------------------
+    function toggleSosBeacon() {
+      state.sosBeacon = !state.sosBeacon;
+      const btn = document.getElementById("sosBeaconBtn");
+      const label = document.getElementById("sosStateLabel");
+      btn.setAttribute("aria-pressed", String(state.sosBeacon));
+
+      if (state.sosBeacon) {
+        btn.classList.add("sos-active", "bg-[#D97706]", "text-white", "border-amber-600");
+        label.textContent = "ON";
+        label.className = "px-1 rounded bg-white text-[#D97706] font-extrabold text-[9px]";
+        addLog("BEACON", "SOS Strobe Beacon ACTIVATED.", "warn");
+      } else {
+        btn.classList.remove("sos-active", "bg-[#D97706]", "text-white", "border-amber-600");
+        label.textContent = "OFF";
+        label.className = "px-1 rounded bg-white/80 dark:bg-slate-900/80 text-[9px] text-slate-700 dark:text-slate-300";
+        addLog("BEACON", "SOS Beacon deactivated.", "info");
+      }
+      sendWs("BEACON", state.sosBeacon);
+    }
+
+    function toggleEstop() {
+      state.estop = !state.estop;
+      const banner = document.getElementById("estopBanner");
+      const btnLabel = document.getElementById("estopBtnLabel");
+
+      if (state.estop) {
+        stopAutoRescueDemo(false);
+        state.moveDir = "STOP";
+        banner.classList.remove("hidden");
+        btnLabel.textContent = "ARMED";
+        updateMotionBadge("E-STOP LOCKED", true);
+        addLog("ESTOP", "EMERGENCY STOP ENGAGED — All motors locked.", "alert");
+        sendWs("ESTOP", true);
+      } else {
+        banner.classList.add("hidden");
+        btnLabel.textContent = "E-STOP";
+        updateMotionBadge("IDLE // HOLD", false);
+        addLog("ESTOP", "System re-armed.", "ok");
+        sendWs("ESTOP", false);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // AUTO RESCUE DEMO SEQUENCE (1-TAP APPROACH & LIFT FOR JUDGES)
+    // -------------------------------------------------------------------------
+    function toggleAutoRescueDemo() {
+      if (state.estop) {
+        addLog("LOCKED", "Cannot run Auto Rescue Demo while E-STOP is engaged.", "alert");
+        return;
+      }
+      if (state.demoRunning) {
+        stopAutoRescueDemo(true);
+        return;
+      }
+      startAutoRescueDemo();
+    }
+
+    function setDemoButtonUI(running, text) {
+      const btn = document.getElementById("autoRescueBtn");
+      const lbl = document.getElementById("autoRescueLabel");
+      lbl.textContent = text;
+      if (running) {
+        btn.classList.add("demo-running", "from-[#059669]", "via-[#059669]", "to-[#0284C7]");
+        btn.classList.remove("from-[#0B1F3A]", "via-[#0284C7]", "to-[#0284C7]");
+      } else {
+        btn.classList.remove("demo-running", "from-[#059669]", "via-[#059669]", "to-[#0284C7]");
+        btn.classList.add("from-[#0B1F3A]", "via-[#0284C7]", "to-[#0284C7]");
+      }
+    }
+
+    function stopAutoRescueDemo(manualAbort) {
+      state.demoTimers.forEach((t) => clearTimeout(t));
+      state.demoTimers = [];
+      if (state.demoRunning) {
+        state.demoRunning = false;
+        setDemoButtonUI(false, "AUTO RESCUE DEMO (1-TAP APPROACH & LIFT)");
+        if (manualAbort) {
+          sendMove("STOP");
+          addLog("DEMO", "Auto Rescue Demo stopped by operator.", "warn");
+        }
+      }
+    }
+
+    function startAutoRescueDemo() {
+      state.demoRunning = true;
+      addLog("DEMO", "AUTO RESCUE DEMO started: autonomous approach & stinger lift.", "ok");
+
+      // Place target slightly forward for dramatic visible approach
+      if (state.payloadAttached) {
+        spawnRescueTarget();
+      }
+      twin.targetBasePos.set(1.25, 0.12, 0.0);
+      twin.robotGroup.rotation.y = 0;
+
+      setDemoButtonUI(true, "DEMO [1/5]: APPROACHING TARGET...");
+      selectGait("WAVE_6");
+      triggerScorpionPose("ARCH_READY");
+      sendMove("FWD");
+
+      // Step 2: Halt at target reach zone
+      state.demoTimers.push(setTimeout(() => {
+        if (!state.demoRunning) return;
+        sendMove("STOP");
+        twin.targetBasePos.set(0.95, 0.12, 0.0);
+        setDemoButtonUI(true, "DEMO [2/5]: TARGET LOCKED — ARCHING...");
+        triggerScorpionPose("ARCH_READY");
+      }, 1600));
+
+      // Step 3: Dip curved stinger hook under lift ring
+      state.demoTimers.push(setTimeout(() => {
+        if (!state.demoRunning) return;
+        setDemoButtonUI(true, "DEMO [3/5]: DIPPING SCORPION HOOK...");
+        triggerScorpionPose("STRIKE_DIP");
+      }, 2600));
+
+      // Step 4: Hook & Lift payload
+      state.demoTimers.push(setTimeout(() => {
+        if (!state.demoRunning) return;
+        setDemoButtonUI(true, "DEMO [4/5]: HOOKING & LIFTING PAYLOAD...");
+        triggerScorpionPose("HOOK_LIFT");
+      }, 3700));
+
+      // Step 5: Center Stow for transport
+      state.demoTimers.push(setTimeout(() => {
+        if (!state.demoRunning) return;
+        setDemoButtonUI(true, "DEMO [5/5]: STOWING FOR TRANSPORT...");
+        triggerScorpionPose("CENTER_STOW");
+      }, 5000));
+
+      // Finish
+      state.demoTimers.push(setTimeout(() => {
+        if (!state.demoRunning) return;
+        state.demoRunning = false;
+        setDemoButtonUI(false, "AUTO RESCUE DEMO (1-TAP APPROACH & LIFT)");
+        addLog("DEMO", `Autonomous rescue complete — ${state.targetMeta.cls} (${state.targetMeta.weight}g) secured.`, "ok");
+      }, 6100));
+    }
+
+    // -------------------------------------------------------------------------
+    // SCORPION TAIL POSES & JOINT SLIDERS
+    // -------------------------------------------------------------------------
+    function triggerScorpionPose(poseKey, btnEl) {
+      if (state.estop) {
+        addLog("LOCKED", `Pose "${poseKey}" blocked — E-STOP active.`, "alert");
+        return;
+      }
+
+      const cfg = POSE_CONFIG[poseKey];
+      if (!cfg) return;
+
+      state.activePose = poseKey;
+      state.tailTargetRad = [...cfg.tailRad];
+
+      document.getElementById("sliderYaw").value = cfg.sliders.yaw;
+      document.getElementById("valYaw").textContent = `${cfg.sliders.yaw}°`;
+      document.getElementById("sliderArch").value = cfg.sliders.arch;
+      document.getElementById("valArch").textContent = `${cfg.sliders.arch}°`;
+      document.getElementById("sliderHook").value = cfg.sliders.hook;
+      document.getElementById("valHook").textContent = `${cfg.sliders.hook}°`;
+
+      document.getElementById("activePoseBadge").textContent = cfg.label.toUpperCase();
+      document.getElementById("hudTailLabel").textContent = cfg.label.toUpperCase();
+
+      document.querySelectorAll(".pose-btn").forEach((b) => {
+        b.className = "pose-btn haptic-pad py-2.5 px-2 rounded-xl tac-btn font-mono text-[11px] font-bold text-center cursor-pointer";
+      });
+      const activeBtn = btnEl || document.querySelector(`.pose-btn[data-pose="${poseKey}"]`);
+      if (activeBtn) {
+        activeBtn.className = "pose-btn haptic-pad py-2.5 px-2 rounded-xl bg-[#0284C7] text-white border border-[#0284C7] font-mono text-[11px] font-bold text-center shadow-sm cursor-pointer";
+      }
+
+      if (poseKey === "HOOK_LIFT") {
+        state.payloadAttached = true;
+        state.telemetry.payload_g = state.targetMeta.weight;
+        state.telemetry.tail_a = Number((0.45 + state.targetMeta.weight / 150).toFixed(2));
+        document.getElementById("hudTargetCarryState").textContent = "LIFTED";
+        document.getElementById("hudTargetCarryState").className = "px-1.5 py-0.2 rounded bg-[#D97706] text-white text-[9px] font-extrabold";
+
+        if (state.targetMeta.weight > SAFE_MAX_WEIGHT_G) {
+          addLog("OVERLOAD", `${state.targetMeta.cls} (${state.targetMeta.weight}g) EXCEEDS 350g MAX!`, "alert");
+        } else {
+          addLog("HOOK", `Lifted ${state.targetMeta.cls} (${state.targetMeta.weight}g).`, "ok");
+        }
+      } else if (poseKey === "STRIKE_DIP" || poseKey === "ARCH_READY") {
+        state.payloadAttached = false;
+        state.telemetry.payload_g = 0;
+        state.telemetry.tail_a = poseKey === "STRIKE_DIP" ? 0.92 : 0.78;
+        document.getElementById("hudTargetCarryState").textContent = "GROUND";
+        document.getElementById("hudTargetCarryState").className = "px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-800 text-[9px] font-bold";
+        addLog("HOOK", `Tail -> ${cfg.label}.`, "info");
+      } else if (poseKey === "CENTER_STOW") {
+        if (!state.payloadAttached) {
+          state.telemetry.payload_g = 0;
+          state.telemetry.tail_a = 0.45;
+        }
+        addLog("HOOK", `Tail -> Center Stow${state.payloadAttached ? ` (${state.targetMeta.weight}g secured)` : ""}.`, "info");
+      }
+
+      renderTelemetry();
+      sendWs("SCORPION_POSE", poseKey);
+    }
+
+    let jointDebounceTimer = null;
+    function onJointSlider(jointName, rawValue, labelId) {
+      const angle = Number(rawValue);
+      document.getElementById(labelId).textContent = `${angle}°`;
+
+      if (state.estop) return;
+
+      const angRad = (angle - 90.0) * (Math.PI / 180.0);
+      if (jointName === "yaw") {
+        state.tailTargetRad[0] = angRad;
+      } else if (jointName === "arch") {
+        state.tailTargetRad[1] = angRad;
+        state.tailTargetRad[2] = -angRad * 1.15;
+      } else if (jointName === "hook") {
+        state.tailTargetRad[4] = angRad;
+      }
+
+      document.getElementById("activePoseBadge").textContent = "MANUAL";
+      document.getElementById("hudTailLabel").textContent = "MANUAL";
+
+      clearTimeout(jointDebounceTimer);
+      jointDebounceTimer = setTimeout(() => {
+        sendWs("JOINT", { joint: jointName, angle });
+      }, 45);
+    }
+
+    // -------------------------------------------------------------------------
+    // GAIT & TOUCH D-PAD LOCOMOTION
+    // -------------------------------------------------------------------------
+    const GAIT_LABELS = { WAVE_6: "WAVE", TRIPOD_4: "TETRAPOD", LIMP_7: "7-LEG LIMP" };
+
+    function selectGait(gaitCode) {
+      state.gait = gaitCode;
+      document.getElementById("hudGaitLabel").textContent = GAIT_LABELS[gaitCode] || gaitCode;
+
+      document.querySelectorAll(".gait-btn").forEach((btn) => {
+        const active = btn.dataset.gait === gaitCode;
+        if (active) {
+          btn.className = gaitCode === "LIMP_7"
+            ? "gait-btn haptic-pad py-2 px-1.5 rounded-xl bg-[#D97706] text-white border border-amber-600 font-mono text-[11px] font-bold cursor-pointer shadow-sm"
+            : "gait-btn haptic-pad py-2 px-1.5 rounded-xl bg-[#0284C7] text-white border border-[#0284C7] font-mono text-[11px] font-bold cursor-pointer shadow-sm";
+        } else {
+          btn.className = "gait-btn haptic-pad py-2 px-1.5 rounded-xl tac-btn font-mono text-[11px] font-bold cursor-pointer";
+        }
+      });
+
+      addLog("GAIT", `Locomotion gait -> ${GAIT_LABELS[gaitCode]}.`, gaitCode === "LIMP_7" ? "warn" : "info");
+      sendWs("GAIT", gaitCode);
+    }
+
+    function sendMove(direction, btnEl) {
+      if (state.estop && direction !== "STOP") {
+        addLog("LOCKED", `Move "${direction}" blocked — E-STOP active.`, "alert");
+        return;
+      }
+
+      state.moveDir = direction;
+      document.querySelectorAll(".dpad-btn").forEach((b) => {
+        b.classList.remove("ring-2", "ring-[#0284C7]", "bg-sky-500/15");
+      });
+
+      const targetBtn = btnEl || document.querySelector(`.dpad-btn[data-dir="${direction}"]`);
+      if (targetBtn && direction !== "STOP") {
+        targetBtn.classList.add("ring-2", "ring-[#0284C7]", "bg-sky-500/15");
+      }
+
+      updateMotionBadge(direction === "STOP" ? "IDLE // HOLD" : `MOVING // ${direction}`, false);
+      sendWs("MOVE", direction);
+      if (!state.demoRunning) {
+        addLog("MOVE", direction === "STOP" ? "Chassis halted." : `Drive ${direction} (${GAIT_LABELS[state.gait]}).`, "info");
+      }
+    }
+
+    function updateMotionBadge(text, isAlert) {
+      const badge = document.getElementById("motionStateBadge");
+      badge.textContent = text;
+      badge.className = isAlert
+        ? "text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-600 text-white"
+        : "text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-600/10 border border-emerald-600/30 text-[#059669] dark:text-emerald-300";
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+      const moveMap = { w: "FWD", ArrowUp: "FWD", s: "REV", ArrowDown: "REV", a: "LEFT", ArrowLeft: "LEFT", d: "RIGHT", ArrowRight: "RIGHT", " ": "STOP" };
+      if (moveMap[e.key]) {
+        e.preventDefault();
+        sendMove(moveMap[e.key]);
+        return;
+      }
+      const poseMap = { "1": "ARCH_READY", "2": "STRIKE_DIP", "3": "HOOK_LIFT", "4": "CENTER_STOW" };
+      if (poseMap[e.key]) triggerScorpionPose(poseMap[e.key]);
+    });
+
+    // -------------------------------------------------------------------------
+    // TELEMETRY & BATTERY RENDERING
+    // -------------------------------------------------------------------------
+    function initBatterySegments() {
+      const container = document.getElementById("battSegments");
+      container.innerHTML = "";
+      for (let i = 0; i < 12; i++) {
+        const seg = document.createElement("div");
+        seg.className = "rounded-sm bg-slate-200 dark:bg-slate-800 transition-colors duration-300";
+        container.appendChild(seg);
+      }
+    }
+
+    function renderTelemetry() {
+      const t = state.telemetry;
+
+      // Payload & Overload (>350g)
+      const weight = Math.max(0, Math.round(t.payload_g));
+      const rawPct = Math.round((weight / SAFE_MAX_WEIGHT_G) * 100);
+      const isOverload = weight > SAFE_MAX_WEIGHT_G;
+
+      const weightEl = document.getElementById("payloadWeightVal");
+      weightEl.textContent = weight;
+      weightEl.className = isOverload
+        ? "text-2xl sm:text-3xl font-extrabold text-[#DC2626]"
+        : "tac-title text-2xl sm:text-3xl font-extrabold";
+
+      document.getElementById("tailCurrentVal").textContent = t.tail_a.toFixed(2);
+      const pctText = document.getElementById("torquePctText");
+      pctText.textContent = `${rawPct}%`;
+
+      const bar = document.getElementById("torqueBar");
+      bar.style.width = `${Math.min(100, rawPct)}%`;
+
+      const overloadEl = document.getElementById("overloadAlert");
+      if (isOverload) {
+        overloadEl.classList.remove("hidden");
+        pctText.className = "font-extrabold text-[#DC2626]";
+        bar.style.background = "linear-gradient(90deg, #D97706 0%, #DC2626 100%)";
+      } else {
+        overloadEl.classList.add("hidden");
+        if (rawPct >= 80) {
+          pctText.className = "font-extrabold text-[#D97706]";
+          bar.style.background = "linear-gradient(90deg, #059669 0%, #0284C7 50%, #D97706 100%)";
+        } else {
+          pctText.className = "font-extrabold text-[#0284C7] dark:text-cyan-300";
+          bar.style.background = "linear-gradient(90deg, #059669 0%, #0284C7 100%)";
+        }
+      }
+
+      // 2S LiPo Battery
+      const pct = Math.max(0, Math.min(100, Math.round(t.battery_pct)));
+      const remAh = 2.6 * (pct / 100);
+      const mins = Math.max(0, Math.round((remAh / Math.max(0.6, t.battery_a)) * 60));
+
+      const pctEl = document.getElementById("battPctVal");
+      pctEl.textContent = pct;
+      pctEl.className = pct <= 20
+        ? "text-3xl sm:text-4xl font-extrabold text-[#DC2626] leading-none"
+        : pct <= 45
+          ? "text-3xl sm:text-4xl font-extrabold text-[#D97706] leading-none"
+          : "text-3xl sm:text-4xl font-extrabold text-[#059669] leading-none";
+
+      document.getElementById("battVoltVal").textContent = `${t.battery_v.toFixed(2)}V`;
+      document.getElementById("battAmpVal").textContent = `${t.battery_a.toFixed(1)}A`;
+      document.getElementById("battRuntimeVal").textContent = `${mins}m`;
+
+      const activeSegs = Math.round((pct / 100) * 12);
+      const segs = document.getElementById("battSegments").children;
+      for (let i = 0; i < segs.length; i++) {
+        if (i < activeSegs) {
+          if (pct <= 20) segs[i].className = "rounded-sm bg-[#DC2626]";
+          else if (pct <= 45) segs[i].className = "rounded-sm bg-[#D97706]";
+          else segs[i].className = "rounded-sm bg-[#059669]";
+        } else {
+          segs[i].className = "rounded-sm bg-slate-200 dark:bg-slate-800";
+        }
+      }
+
+      // IMU & Sonar
+      document.getElementById("telemPitch").textContent = `${t.pitch >= 0 ? "+" : ""}${t.pitch.toFixed(1)}°`;
+      document.getElementById("telemRoll").textContent = `${t.roll >= 0 ? "+" : ""}${t.roll.toFixed(1)}°`;
+      document.getElementById("attitudeHorizonBar").style.transform = `translateX(${Math.max(-28, Math.min(28, t.roll * 2.0))}px) rotate(${t.roll * 0.8}deg)`;
+
+      const sonarVal = Math.round(t.sonar_cm);
+      document.getElementById("telemSonar").textContent = sonarVal;
+      const pill = document.getElementById("sonarStatusPill");
+      if (sonarVal < 18) {
+        pill.textContent = "CLOSE";
+        pill.className = "px-1.5 py-0.2 rounded bg-amber-500/15 text-[#D97706] dark:text-amber-300 text-[8px] font-extrabold";
+      } else {
+        pill.textContent = "CLEAR";
+        pill.className = "px-1.5 py-0.2 rounded bg-emerald-600/15 text-[#059669] dark:text-emerald-300 text-[8px] font-extrabold";
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // THREE.JS STUDIO DAYLIGHT 3D DIGITAL TWIN + YOLOv11 OVERLAY
+    // -------------------------------------------------------------------------
+    const twin = {
+      scene: null,
+      camera: null,
+      renderer: null,
+      controls: null,
+      robotGroup: null,
+      chassisGroup: null,
+      groundMat: null,
+      beaconMat: null,
+      legs: {},
+      tailPivots: [],
+      hookTipAnchor: null,
+      targetMesh: null,
+      targetBasePos: new THREE.Vector3(1.12, 0.14, 0.0),
+      floorGrid: null,
+      walkPhase: 0,
+      worldOffsetX: 0
+    };
+
+    const LEG_DEFS = [
+      { name: "FR",  x:  0.52, z:  0.48, side:  1, yawBase: -0.35 },
+      { name: "FMR", x:  0.18, z:  0.54, side:  1, yawBase: -0.10 },
+      { name: "RMR", x: -0.18, z:  0.54, side:  1, yawBase:  0.10 },
+      { name: "RR",  x: -0.52, z:  0.48, side:  1, yawBase:  0.35 },
+      { name: "FL",  x:  0.52, z: -0.48, side: -1, yawBase:  0.35 },
+      { name: "FML", x:  0.18, z: -0.54, side: -1, yawBase:  0.10 },
+      { name: "RML", x: -0.18, z: -0.54, side: -1, yawBase: -0.10 },
+      { name: "RL",  x: -0.52, z: -0.48, side: -1, yawBase: -0.35 }
+    ];
+
+    const TETRAPOD_OFFSET = { FR: 0, RMR: 0, FML: 0, RL: 0, FL: Math.PI, RML: Math.PI, FMR: Math.PI, RR: Math.PI };
+    const WAVE_OFFSET = {
+      FR: 0, FML: Math.PI * 0.25,
+      FMR: Math.PI * 0.5, RML: Math.PI * 0.75,
+      RMR: Math.PI, RL: Math.PI * 1.25,
+      RR: Math.PI * 1.5, FL: Math.PI * 1.75
+    };
+
+    function init3DTwin() {
+      const mount = document.getElementById("threeMount");
+      if (typeof THREE === "undefined") {
+        addLog("3D_ERR", "Three.js CDN failed to load.", "alert");
+        return;
+      }
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xE2E8F0);
+      scene.fog = new THREE.FogExp2(0xE2E8F0, 0.055);
+
+      const width = mount.clientWidth || 400;
+      const height = mount.clientHeight || 280;
+      const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 50);
+      camera.position.set(2.35, 1.75, 2.25);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      mount.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.target.set(0.2, 0.42, 0);
+      controls.minDistance = 1.1;
+      controls.maxDistance = 6.5;
+      controls.maxPolarAngle = Math.PI * 0.49;
+
+      // Clean Studio Daylight Lighting for crisp stage visibility
+      const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0x94A3B8, 0.85);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xFFFFFF, 1.15);
+      keyLight.position.set(3.5, 6.0, 3.2);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 1024;
+      keyLight.shadow.mapSize.height = 1024;
+      keyLight.shadow.bias = -0.0005;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38BDF8, 0.55);
+      rimLight.position.set(-3.5, 2.5, -2.5);
+      scene.add(rimLight);
+
+      // Studio Daylight Floor (#E2E8F0) + Grid
+      const groundGeo = new THREE.PlaneGeometry(30, 30);
+      const groundMat = new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.88, metalness: 0.05 });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const grid = new THREE.GridHelper(18, 36, 0x64748B, 0xCBD5E1);
+      grid.position.y = 0.002;
+      scene.add(grid);
+
+      // Robot Group
+      const robotGroup = new THREE.Group();
+      const chassisGroup = new THREE.Group();
+      chassisGroup.position.y = 0.48;
+      robotGroup.add(chassisGroup);
+      scene.add(robotGroup);
+
+      // High-Contrast Stage Materials:
+      // Brushed Metallic Silver/Navy Chassis (#1E293B + Silver)
+      const navyChassisMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.36, metalness: 0.72 });
+      const silverMetalMat = new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.28, metalness: 0.85 });
+      const royalAccentMat = new THREE.MeshStandardMaterial({ color: 0x0284C7, emissive: 0x0369A1, emissiveIntensity: 0.35, roughness: 0.25 });
+      // Anodized Gold/Amber Scorpion Tail Links (#F59E0B)
+      const goldAnodizedMat = new THREE.MeshStandardMaterial({ color: 0xF59E0B, roughness: 0.28, metalness: 0.78 });
+      // High-Contrast Red Stinger Hook (#DC2626)
+      const redHookMat = new THREE.MeshStandardMaterial({ color: 0xDC2626, emissive: 0x7F1D1D, emissiveIntensity: 0.2, roughness: 0.3, metalness: 0.55 });
+      const beaconMat = new THREE.MeshStandardMaterial({ color: 0xF59E0B, emissive: 0x451A03, emissiveIntensity: 0.2, roughness: 0.2 });
+
+      // Main Octopod Body (#1E293B) + Brushed Silver Dorsal Plate
+      const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.22, 0.76), navyChassisMat);
+      bodyMesh.castShadow = true;
+      bodyMesh.receiveShadow = true;
+      chassisGroup.add(bodyMesh);
+
+      const topPlate = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.065, 0.60), silverMetalMat);
+      topPlate.position.y = 0.14;
+      topPlate.castShadow = true;
+      chassisGroup.add(topPlate);
+
+      // Electric Royal Blue Side Rails
+      const railL = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.032, 0.032), royalAccentMat);
+      railL.position.set(0, 0.08, -0.39);
+      const railR = railL.clone();
+      railR.position.z = 0.39;
+      chassisGroup.add(railL, railR);
+
+      // Front Camera + Ultrasonic Sensor Eyes
+      const camHousing = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.10, 0.16), navyChassisMat);
+      camHousing.position.set(0.58, 0.11, 0);
+      chassisGroup.add(camHousing);
+      const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.04, 16), royalAccentMat);
+      camLens.rotation.z = Math.PI / 2;
+      camLens.position.set(0.64, 0.11, 0);
+      chassisGroup.add(camLens);
+
+      [-0.14, 0.14].forEach((zOff) => {
+        const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.04, 16), silverMetalMat);
+        eye.rotation.z = Math.PI / 2;
+        eye.position.set(0.60, -0.02, zOff);
+        chassisGroup.add(eye);
+      });
+
+      // SOS Beacon Dome
+      const sosDome = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), beaconMat);
+      sosDome.position.set(-0.46, 0.20, 0);
+      chassisGroup.add(sosDome);
+
+      // 8 Articulated Legs
+      const legs = {};
+      LEG_DEFS.forEach((def) => {
+        const coxaPivot = new THREE.Group();
+        coxaPivot.position.set(def.x, -0.03, def.z);
+        coxaPivot.rotation.y = def.yawBase;
+        chassisGroup.add(coxaPivot);
+
+        const coxaJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.09, 12), navyChassisMat);
+        coxaPivot.add(coxaJoint);
+        const coxaCap = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.105, 12), royalAccentMat);
+        coxaPivot.add(coxaCap);
+
+        const hipPivot = new THREE.Group();
+        hipPivot.position.set(0, 0, def.side * 0.07);
+        coxaPivot.add(hipPivot);
+
+        const femurLen = 0.34;
+        const femurMesh = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.072, femurLen), silverMetalMat);
+        femurMesh.position.set(0, 0, def.side * (femurLen * 0.5));
+        femurMesh.castShadow = true;
+        hipPivot.add(femurMesh);
+
+        const kneePivot = new THREE.Group();
+        kneePivot.position.set(0, 0, def.side * femurLen);
+        hipPivot.add(kneePivot);
+
+        const kneeCap = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 12), goldAnodizedMat);
+        kneePivot.add(kneeCap);
+
+        const tibiaLen = 0.46;
+        const tibiaMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.02, tibiaLen, 10), navyChassisMat);
+        tibiaMesh.position.set(0, -tibiaLen * 0.5, 0);
+        tibiaMesh.castShadow = true;
+        kneePivot.add(tibiaMesh);
+
+        const footTip = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 10), royalAccentMat);
+        footTip.position.set(0, -tibiaLen, 0);
+        kneePivot.add(footTip);
+
+        legs[def.name] = { def, coxaPivot, hipPivot, kneePivot };
+      });
+
+      // Top-Mounted 5-DOF Curved Scorpion Tail (Anodized Gold Links + Red Stinger Hook, NO Claws)
+      const yawPivot = new THREE.Group();
+      yawPivot.position.set(-0.22, 0.21, 0);
+      chassisGroup.add(yawPivot);
+
+      const turretCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.12, 20), navyChassisMat);
+      turretCyl.castShadow = true;
+      yawPivot.add(turretCyl);
+      const turretRing = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.015, 10, 24), royalAccentMat);
+      turretRing.rotation.x = Math.PI / 2;
+      turretRing.position.y = 0.05;
+      yawPivot.add(turretRing);
+
+      // DOF 2: Boom 1 (Gold/Amber)
+      const boom1Pivot = new THREE.Group();
+      boom1Pivot.position.set(0, 0.08, 0);
+      yawPivot.add(boom1Pivot);
+
+      const boom1Len = 0.48;
+      const boom1Mesh = new THREE.Mesh(new THREE.BoxGeometry(0.09, boom1Len, 0.10), goldAnodizedMat);
+      boom1Mesh.position.y = boom1Len * 0.5;
+      boom1Mesh.castShadow = true;
+      boom1Pivot.add(boom1Mesh);
+
+      const boom1Joint = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.125, 14), navyChassisMat);
+      boom1Joint.rotation.x = Math.PI / 2;
+      boom1Pivot.add(boom1Joint);
+
+      // DOF 3: Boom 2 (Gold/Amber)
+      const boom2Pivot = new THREE.Group();
+      boom2Pivot.position.set(0, boom1Len, 0);
+      boom1Pivot.add(boom2Pivot);
+
+      const boom2Len = 0.44;
+      const boom2Mesh = new THREE.Mesh(new THREE.BoxGeometry(0.08, boom2Len, 0.09), goldAnodizedMat);
+      boom2Mesh.position.y = boom2Len * 0.5;
+      boom2Mesh.castShadow = true;
+      boom2Pivot.add(boom2Mesh);
+
+      const boom2Joint = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.115, 14), silverMetalMat);
+      boom2Joint.rotation.x = Math.PI / 2;
+      boom2Pivot.add(boom2Joint);
+
+      // DOF 4: Forearm (Gold/Amber)
+      const forearmPivot = new THREE.Group();
+      forearmPivot.position.set(0, boom2Len, 0);
+      boom2Pivot.add(forearmPivot);
+
+      const forearmLen = 0.36;
+      const forearmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.068, forearmLen, 0.075), goldAnodizedMat);
+      forearmMesh.position.y = forearmLen * 0.5;
+      forearmMesh.castShadow = true;
+      forearmPivot.add(forearmMesh);
+
+      const forearmJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.10, 14), navyChassisMat);
+      forearmJoint.rotation.x = Math.PI / 2;
+      forearmPivot.add(forearmJoint);
+
+      // DOF 5: High-Contrast Red Curved Stinger Hook (#DC2626, NO claws!)
+      const hookPivot = new THREE.Group();
+      hookPivot.position.set(0, forearmLen, 0);
+      forearmPivot.add(hookPivot);
+
+      const hookJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.085, 12), silverMetalMat);
+      hookJoint.rotation.x = Math.PI / 2;
+      hookPivot.add(hookJoint);
+
+      const hookArc = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.028, 12, 24, Math.PI * 1.32), redHookMat);
+      hookArc.position.set(0.12, 0.04, 0);
+      hookArc.rotation.z = -Math.PI * 0.35;
+      hookArc.castShadow = true;
+      hookPivot.add(hookArc);
+
+      const stingerTip = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.115, 12), redHookMat);
+      stingerTip.position.set(0.04, -0.095, 0);
+      stingerTip.rotation.z = Math.PI * 0.72;
+      hookPivot.add(stingerTip);
+
+      const hookTipAnchor = new THREE.Group();
+      hookTipAnchor.position.set(0.14, -0.02, 0);
+      hookPivot.add(hookTipAnchor);
+
+      twin.scene = scene;
+      twin.camera = camera;
+      twin.renderer = renderer;
+      twin.controls = controls;
+      twin.robotGroup = robotGroup;
+      twin.chassisGroup = chassisGroup;
+      twin.groundMat = groundMat;
+      twin.beaconMat = beaconMat;
+      twin.legs = legs;
+      twin.tailPivots = [yawPivot, boom1Pivot, boom2Pivot, forearmPivot, hookPivot];
+      twin.hookTipAnchor = hookTipAnchor;
+      twin.floorGrid = grid;
+
+      buildRescueTargetMesh();
+
+      const resizeObserver = new ResizeObserver(() => {
+        const w = mount.clientWidth;
+        const h = mount.clientHeight;
+        if (w > 0 && h > 0) {
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+          renderer.render(scene, camera);
+        }
+      });
+      resizeObserver.observe(mount);
+
+      requestAnimationFrame(animate3DTwin);
+    }
+
+    function buildRescueTargetMesh() {
+      if (twin.targetMesh && twin.targetMesh.parent) {
+        twin.targetMesh.parent.remove(twin.targetMesh);
+      }
+
+      const meta = state.targetMeta;
+      const group = new THREE.Group();
+      const bodyColor = new THREE.Color(meta.color);
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: bodyColor,
+        roughness: 0.35,
+        metalness: 0.35
+      });
+
+      const body = meta.shape === "cyl"
+        ? new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.22, 18), bodyMat)
+        : new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.22), bodyMat);
+      body.castShadow = true;
+      group.add(body);
+
+      const ringMat = new THREE.MeshStandardMaterial({ color: 0x0B1F3A, metalness: 0.75, roughness: 0.25 });
+      const liftRing = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.013, 10, 18), ringMat);
+      liftRing.position.y = 0.13;
+      group.add(liftRing);
+
+      group.position.copy(twin.targetBasePos);
+      twin.scene.add(group);
+      twin.targetMesh = group;
+    }
+
+    function spawnRescueTarget() {
+      state.targetCatalogIdx = (state.targetCatalogIdx + 1) % RESCUE_CATALOG.length;
+      const nextItem = RESCUE_CATALOG[state.targetCatalogIdx];
+      const variedWeight = Math.max(85, nextItem.weight + Math.round((Math.random() - 0.5) * 20));
+      state.targetMeta = { ...nextItem, weight: variedWeight };
+
+      const xPos = 1.0 + Math.random() * 0.25;
+      const zPos = (Math.random() - 0.5) * 0.32;
+      twin.targetBasePos.set(xPos, 0.12, zPos);
+
+      state.payloadAttached = false;
+      state.telemetry.payload_g = 0;
+      state.telemetry.tail_a = 0.45;
+      document.getElementById("hudTargetCarryState").textContent = "GROUND";
+      document.getElementById("hudTargetCarryState").className = "px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-800 text-[9px] font-bold";
+
+      buildRescueTargetMesh();
+      updateYoloHudLabels();
+      renderTelemetry();
+
+      addLog("YOLO", `Spawned ${nextItem.cls} (${variedWeight}g).`, variedWeight > SAFE_MAX_WEIGHT_G ? "warn" : "info");
+    }
+
+    function updateYoloHudLabels() {
+      const m = state.targetMeta;
+      document.getElementById("hudTargetClass").textContent = m.cls;
+      document.getElementById("hudTargetConf").textContent = `${Math.round(m.conf * 100)}%`;
+      document.getElementById("hudTargetMass").textContent = `${m.weight}g`;
+      document.getElementById("hudTargetMass").className = m.weight > SAFE_MAX_WEIGHT_G ? "text-[#DC2626] font-extrabold" : "text-[#D97706] font-extrabold";
+    }
+
+    function setCameraView(preset) {
+      if (!twin.camera || !twin.controls) return;
+      if (preset === "iso") {
+        twin.camera.position.set(2.35, 1.75, 2.25);
+        twin.controls.target.set(0.2, 0.42, 0);
+      } else if (preset === "side") {
+        twin.camera.position.set(0.2, 0.95, 2.9);
+        twin.controls.target.set(0.2, 0.45, 0);
+      } else if (preset === "top") {
+        twin.camera.position.set(0.2, 3.4, 0.01);
+        twin.controls.target.set(0.2, 0.2, 0);
+      }
+      twin.controls.update();
+    }
+
+    let lastFrameTs = performance.now();
+    function animate3DTwin(now) {
+      requestAnimationFrame(animate3DTwin);
+      const dt = Math.min(0.05, (now - lastFrameTs) / 1000);
+      lastFrameTs = now;
+
+      if (!twin.renderer || !twin.scene || !twin.camera) return;
+
+      // SOS Beacon strobe
+      if (twin.beaconMat) {
+        if (state.sosBeacon) {
+          const pulse = 0.5 + 0.5 * Math.sin(now * 0.014);
+          twin.beaconMat.emissive.setHex(0xF59E0B);
+          twin.beaconMat.emissiveIntensity = 0.5 + pulse * 2.2;
+        } else {
+          twin.beaconMat.emissive.setHex(0x451A03);
+          twin.beaconMat.emissiveIntensity = 0.15;
+        }
+      }
+
+      // 5-DOF Scorpion Tail Interpolation
+      const [yawP, b1P, b2P, faP, hkP] = twin.tailPivots;
+      if (!state.estop && yawP) {
+        for (let i = 0; i < 5; i++) {
+          state.tailCurrRad[i] += (state.tailTargetRad[i] - state.tailCurrRad[i]) * Math.min(1, dt * 7.5);
+        }
+        yawP.rotation.y = state.tailCurrRad[0];
+        b1P.rotation.z  = -0.18 + state.tailCurrRad[1] * 0.85;
+        b2P.rotation.z  = -1.25 + state.tailCurrRad[2] * 0.85;
+        faP.rotation.z  = -0.82 + state.tailCurrRad[3] * 0.9;
+        hkP.rotation.z  = -0.35 + state.tailCurrRad[4] * 1.1;
+      }
+
+      // Rescue target attachment
+      if (twin.targetMesh && twin.hookTipAnchor) {
+        if (state.payloadAttached) {
+          const anchorWorld = new THREE.Vector3();
+          twin.hookTipAnchor.getWorldPosition(anchorWorld);
+          twin.targetMesh.position.lerp(new THREE.Vector3(anchorWorld.x, anchorWorld.y - 0.12, anchorWorld.z), Math.min(1, dt * 12));
+          twin.targetMesh.rotation.y += dt * 0.6;
+        } else {
+          twin.targetMesh.position.lerp(twin.targetBasePos, Math.min(1, dt * 10));
+          twin.targetMesh.rotation.y *= 0.92;
+        }
+      }
+
+      // 8-Leg Walking Gaits
+      const moving = !state.estop && state.moveDir !== "STOP";
+      const dirSign = state.moveDir === "FWD" ? 1 : state.moveDir === "REV" ? -1 : 0;
+      const turnSign = state.moveDir === "RIGHT" ? 1 : state.moveDir === "LEFT" ? -1 : 0;
+      const freq = state.gait === "TRIPOD_4" ? 6.8 : state.gait === "LIMP_7" ? 3.8 : 4.6;
+
+      if (moving) {
+        twin.walkPhase += dt * freq;
+        const speed = (state.gait === "TRIPOD_4" ? 0.95 : 0.62) * dt;
+        twin.worldOffsetX = (twin.worldOffsetX + dirSign * speed) % 0.5;
+        if (twin.floorGrid) twin.floorGrid.position.x = -twin.worldOffsetX;
+        if (turnSign !== 0) {
+          twin.robotGroup.rotation.y -= turnSign * dt * 0.9;
+        }
+      }
+
+      LEG_DEFS.forEach((def) => {
+        const leg = twin.legs[def.name];
+        const isL = def.side === -1;
+
+        if (state.gait === "LIMP_7" && def.name === "FL") {
+          leg.coxaPivot.rotation.y += (def.yawBase - leg.coxaPivot.rotation.y) * 0.16;
+          leg.hipPivot.rotation.x  += (0.72 - leg.hipPivot.rotation.x) * 0.16;
+          leg.kneePivot.rotation.x += (-1.25 - leg.kneePivot.rotation.x) * 0.16;
+          return;
+        }
+
+        const phaseMap = state.gait === "WAVE_6" ? WAVE_OFFSET : TETRAPOD_OFFSET;
+        const ph = twin.walkPhase + (phaseMap[def.name] || 0);
+
+        let coxaTarget = def.yawBase;
+        let hipTarget = def.side * 0.34;
+        let kneeTarget = -def.side * 0.42;
+
+        if (moving) {
+          const strideDir = dirSign + (isL ? -turnSign : turnSign);
+          const swing = 0.22 * Math.sin(ph) * strideDir;
+          const lift = Math.max(0, 0.28 * Math.cos(ph));
+          coxaTarget = def.yawBase - swing;
+          hipTarget = def.side * (0.34 + lift);
+          kneeTarget = -def.side * (0.42 - lift * 0.55);
+        }
+
+        leg.coxaPivot.rotation.y += (coxaTarget - leg.coxaPivot.rotation.y) * 0.22;
+        leg.hipPivot.rotation.x  += (hipTarget - leg.hipPivot.rotation.x) * 0.22;
+        leg.kneePivot.rotation.x += (kneeTarget - leg.kneePivot.rotation.x) * 0.22;
+      });
+
+      const limpRoll = state.gait === "LIMP_7" ? -0.055 : 0;
+      const walkBob = moving ? Math.sin(twin.walkPhase * 2) * 0.015 : 0;
+      twin.chassisGroup.position.y = 0.48 + walkBob;
+      twin.chassisGroup.rotation.z = THREE.MathUtils.degToRad(state.telemetry.pitch * 0.45);
+      twin.chassisGroup.rotation.x = limpRoll + THREE.MathUtils.degToRad(state.telemetry.roll * 0.45);
+
+      twin.controls.update();
+      twin.renderer.render(twin.scene, twin.camera);
+
+      renderYoloOverlay();
+    }
+
+    function renderYoloOverlay() {
+      const ov = document.getElementById("yoloHudCanvas");
+      const mount = document.getElementById("threeMount");
+      if (!ov || !mount || !twin.targetMesh || !twin.camera) return;
+
+      const w = mount.clientWidth;
+      const h = mount.clientHeight;
+      if (w === 0 || h === 0) return;
+      if (ov.width !== w || ov.height !== h) {
+        ov.width = w;
+        ov.height = h;
+      }
+
+      const ctx = ov.getContext("2d");
+      ctx.clearRect(0, 0, w, h);
+
+      const sensorWorld = new THREE.Vector3(0.62, 0.46, 0).applyMatrix4(twin.robotGroup.matrixWorld);
+      const targetWorld = new THREE.Vector3();
+      twin.targetMesh.getWorldPosition(targetWorld);
+      const distCm = Math.max(4.0, sensorWorld.distanceTo(targetWorld) * 42.0);
+      document.getElementById("hudTargetDist").textContent = `${distCm.toFixed(1)} cm`;
+      if (!state.wsConnected) state.telemetry.sonar_cm = distCm;
+
+      const box3 = new THREE.Box3().setFromObject(twin.targetMesh);
+      const corners = [
+        new THREE.Vector3(box3.min.x, box3.min.y, box3.min.z),
+        new THREE.Vector3(box3.min.x, box3.min.y, box3.max.z),
+        new THREE.Vector3(box3.min.x, box3.max.y, box3.min.z),
+        new THREE.Vector3(box3.min.x, box3.max.y, box3.max.z),
+        new THREE.Vector3(box3.max.x, box3.min.y, box3.min.z),
+        new THREE.Vector3(box3.max.x, box3.min.y, box3.max.z),
+        new THREE.Vector3(box3.max.x, box3.max.y, box3.min.z),
+        new THREE.Vector3(box3.max.x, box3.max.y, box3.max.z),
+      ];
+
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      let visible = false;
+      corners.forEach((c) => {
+        c.project(twin.camera);
+        if (c.z < 1) visible = true;
+        const sx = (c.x * 0.5 + 0.5) * w;
+        const sy = (-c.y * 0.5 + 0.5) * h;
+        minX = Math.min(minX, sx);
+        minY = Math.min(minY, sy);
+        maxX = Math.max(maxX, sx);
+        maxY = Math.max(maxY, sy);
+      });
+
+      if (!visible || maxX < 0 || minX > w || maxY < 0 || minY > h) return;
+
+      const pad = 10;
+      const bx = Math.max(6, minX - pad);
+      const by = Math.max(26, minY - pad);
+      const bw = Math.min(w - bx - 6, (maxX - minX) + pad * 2);
+      const bh = Math.min(h - by - 26, (maxY - minY) + pad * 2);
+
+      const isOverload = state.targetMeta.weight > SAFE_MAX_WEIGHT_G;
+      const isLight = state.theme === "light";
+      const boxColor = isOverload
+        ? "#DC2626"
+        : state.payloadAttached
+          ? "#D97706"
+          : (isLight ? "#0284C7" : "#22D3EE");
+
+      ctx.fillStyle = isOverload ? "rgba(220, 38, 38, 0.12)" : "rgba(2, 132, 199, 0.08)";
+      ctx.fillRect(bx, by, bw, bh);
+
+      const cLen = 11;
+      ctx.strokeStyle = boxColor;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(bx, by + cLen); ctx.lineTo(bx, by); ctx.lineTo(bx + cLen, by);
+      ctx.moveTo(bx + bw - cLen, by); ctx.lineTo(bx + bw, by); ctx.lineTo(bx + bw, by + cLen);
+      ctx.moveTo(bx, by + bh - cLen); ctx.lineTo(bx, by + bh); ctx.lineTo(bx + cLen, by + bh);
+      ctx.moveTo(bx + bw - cLen, by + bh); ctx.lineTo(bx + bw, by + bh); ctx.lineTo(bx + bw, by + bh - cLen);
+      ctx.stroke();
+
+      const confPct = Math.round(state.targetMeta.conf * 100);
+      const tag = `${state.targetMeta.cls} ${confPct}% | ${distCm.toFixed(1)}cm | ${state.targetMeta.weight}g`;
+      ctx.font = "bold 10px 'JetBrains Mono', monospace";
+      const tw = ctx.measureText(tag).width + 10;
+      const tagX = Math.max(6, Math.min(bx, w - tw - 6));
+      const tagY = Math.max(24, by - 17);
+      ctx.fillStyle = isLight ? "#0B1F3A" : "rgba(5, 9, 17, 0.92)";
+      ctx.fillRect(tagX, tagY, tw, 16);
+      ctx.fillStyle = isOverload ? "#FCA5A5" : "#FFFFFF";
+      ctx.fillText(tag, tagX + 5, tagY + 11.5);
+    }
+
+    // -------------------------------------------------------------------------
+    // MEDIAPIPE WEBCAM HAND-GESTURE CONTROL
+    // -------------------------------------------------------------------------
+    async function toggleWebcamHandTrack() {
+      const btn = document.getElementById("webcamBtn");
+      const placeholder = document.getElementById("gesturePlaceholder");
+      const statusMsg = document.getElementById("gestureStatusMsg");
+      const videoEl = document.getElementById("gestureVideo");
+      const canvasEl = document.getElementById("gestureCanvas");
+
+      if (state.webcamActive) {
+        stopWebcamHandTrack();
+        return;
+      }
+
+      if (typeof Hands === "undefined" || typeof Camera === "undefined") {
+        statusMsg.textContent = "MediaPipe CDN unavailable.";
+        addLog("GESTURE", "MediaPipe Hands CDN failed to load.", "warn");
+        return;
+      }
+
+      btn.textContent = "Starting...";
+      btn.disabled = true;
+
+      try {
+        if (!state.handsInstance) {
+          const hands = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+          });
+          hands.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.65,
+            minTrackingConfidence: 0.6
+          });
+          hands.onResults((results) => onHandResults(results, canvasEl));
+          state.handsInstance = hands;
+        }
+
+        const camera = new Camera(videoEl, {
+          onFrame: async () => {
+            if (state.webcamActive && state.handsInstance) {
+              await state.handsInstance.send({ image: videoEl });
+            }
+          },
+          width: 480,
+          height: 360
+        });
+
+        await camera.start();
+        state.cameraInstance = camera;
+        state.webcamActive = true;
+
+        placeholder.classList.add("hidden");
+        btn.disabled = false;
+        btn.textContent = "Disable Camera";
+        btn.className = "haptic-pad px-3 py-1.5 rounded-lg bg-[#D97706] hover:bg-amber-700 text-white font-mono text-[11px] font-bold shadow-sm cursor-pointer";
+        addLog("GESTURE", "Webcam Hand Tracking ENABLED.", "ok");
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "Enable Camera";
+        statusMsg.textContent = "Camera permission denied or unavailable.";
+        addLog("GESTURE", `Webcam unavailable: ${err.message || "Permission denied"}`, "warn");
+      }
+    }
+
+    function stopWebcamHandTrack() {
+      state.webcamActive = false;
+      if (state.cameraInstance) {
+        try { state.cameraInstance.stop(); } catch (_) {}
+      }
+      const videoEl = document.getElementById("gestureVideo");
+      if (videoEl.srcObject) {
+        videoEl.srcObject.getTracks().forEach((tr) => tr.stop());
+        videoEl.srcObject = null;
+      }
+      document.getElementById("gesturePlaceholder").classList.remove("hidden");
+      const btn = document.getElementById("webcamBtn");
+      btn.textContent = "Enable Camera";
+      btn.className = "haptic-pad px-3 py-1.5 rounded-lg bg-[#0284C7] hover:bg-sky-700 text-white font-mono text-[11px] font-bold shadow-sm cursor-pointer";
+      setGestureBadge("STANDBY", "slate");
+      addLog("GESTURE", "Webcam Hand Tracking disabled.", "info");
+    }
+
+    function onHandResults(results, canvasEl) {
+      const ctx = canvasEl.getContext("2d");
+      if (results.image) {
+        canvasEl.width = results.image.width || 480;
+        canvasEl.height = results.image.height || 360;
+      }
+
+      ctx.save();
+      ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+      ctx.translate(canvasEl.width, 0);
+      ctx.scale(-1, 1);
+
+      if (results.image) {
+        ctx.globalAlpha = 0.78;
+        ctx.drawImage(results.image, 0, 0, canvasEl.width, canvasEl.height);
+        ctx.globalAlpha = 1.0;
+      }
+
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        const lm = results.multiHandLandmarks[0];
+        if (typeof drawConnectors !== "undefined" && typeof HAND_CONNECTIONS !== "undefined") {
+          drawConnectors(ctx, lm, HAND_CONNECTIONS, { color: "#0284C7", lineWidth: 2.5 });
+          drawLandmarks(ctx, lm, { color: "#F59E0B", lineWidth: 1, radius: 3 });
+        }
+        dispatchGestureCommand(classifyHandGesture(lm));
+      } else {
+        setGestureBadge("NO HAND", "slate");
+      }
+      ctx.restore();
+    }
+
+    function classifyHandGesture(lm) {
+      const wrist = lm[0];
+      const middleMcp = lm[9];
+      const fingerPairs = [[8, 6], [12, 10], [16, 14], [20, 18]];
+
+      let extendedCount = 0;
+      fingerPairs.forEach(([tip, pip]) => {
+        if (lm[tip].y < lm[pip].y) extendedCount++;
+      });
+
+      const dx = middleMcp.x - wrist.x;
+      const dy = wrist.y - middleMcp.y;
+      const tiltAngleDeg = (Math.atan2(dx, dy) * 180) / Math.PI;
+
+      if (tiltAngleDeg < -22) return { key: "TILT_RIGHT", label: "TILT -> RIGHT", tone: "emerald" };
+      if (tiltAngleDeg > 22)  return { key: "TILT_LEFT",  label: "TILT -> LEFT",  tone: "emerald" };
+      if (extendedCount >= 4) return { key: "ARCH_READY", label: "PALM -> ARCH",  tone: "blue" };
+      if (extendedCount <= 1) return { key: "HOOK_LIFT",  label: "FIST -> LIFT",  tone: "amber" };
+      return { key: "NEUTRAL", label: "TRACKING", tone: "slate" };
+    }
+
+    function setGestureBadge(text, tone) {
+      const badge = document.getElementById("gestureBadge");
+      const tones = {
+        blue:    "w-full px-2 py-1.5 rounded-lg bg-[#0284C7] text-white font-mono text-[10.5px] font-extrabold text-center",
+        amber:   "w-full px-2 py-1.5 rounded-lg bg-[#D97706] text-white font-mono text-[10.5px] font-extrabold text-center",
+        emerald: "w-full px-2 py-1.5 rounded-lg bg-[#059669] text-white font-mono text-[10.5px] font-extrabold text-center",
+        slate:   "w-full px-2 py-1.5 rounded-lg tac-btn font-mono text-[10.5px] font-extrabold text-center"
+      };
+      badge.className = tones[tone] || tones.slate;
+      badge.textContent = text;
+    }
+
+    function dispatchGestureCommand(detected) {
+      setGestureBadge(detected.label, detected.tone);
+      const now = Date.now();
+      if (detected.key === "NEUTRAL") return;
+      if (detected.key === state.lastGestureCmd && now - state.lastGestureTime < 1300) return;
+
+      state.lastGestureCmd = detected.key;
+      state.lastGestureTime = now;
+
+      if (detected.key === "ARCH_READY") triggerScorpionPose("ARCH_READY");
+      else if (detected.key === "HOOK_LIFT") triggerScorpionPose("HOOK_LIFT");
+      else if (detected.key === "TILT_LEFT") sendMove("LEFT");
+      else if (detected.key === "TILT_RIGHT") sendMove("RIGHT");
+    }
+
+    // -------------------------------------------------------------------------
+    // SIMULATION TELEMETRY LOOP
+    // -------------------------------------------------------------------------
+    function startSimulationLoop() {
+      setInterval(() => {
+        document.getElementById("sysClock").textContent = new Date().toTimeString().slice(0, 8);
+        if (state.wsConnected) return;
+
+        const t = state.telemetry;
+        const moving = !state.estop && state.moveDir !== "STOP";
+
+        if (moving) {
+          const gaitAmp = state.gait === "TRIPOD_4" ? 2.4 : 1.2;
+          t.pitch = Math.sin(Date.now() * 0.005) * gaitAmp + 0.8;
+          t.roll  = Math.cos(Date.now() * 0.006) * (gaitAmp * 0.75);
+        } else {
+          t.pitch += (0.8 - t.pitch) * 0.15 + (Math.random() - 0.5) * 0.08;
+          t.roll  += (-0.3 - t.roll) * 0.15 + (Math.random() - 0.5) * 0.08;
+        }
+
+        const baseDraw = state.estop ? 0.35 : (moving ? 4.4 : 1.4) + t.tail_a + (state.sosBeacon ? 0.3 : 0);
+        t.battery_a = Number((baseDraw + (Math.random() - 0.5) * 0.18).toFixed(2));
+        t.battery_pct = Math.max(5, t.battery_pct - 0.0015);
+        t.battery_v = Number((6.6 + (t.battery_pct / 100) * 1.8 - t.battery_a * 0.022).toFixed(2));
+
+        renderTelemetry();
+      }, 300);
+    }
+
+    // -------------------------------------------------------------------------
+    // BOOTSTRAP
+    // -------------------------------------------------------------------------
+    window.addEventListener("DOMContentLoaded", () => {
+      initBatterySegments();
+      updateYoloHudLabels();
+      renderTelemetry();
+      init3DTwin();
+      startSimulationLoop();
+      connectWebSocket(false);
+
+      addLog("BOOT", "AEGIS-BOT Light Mobile Companion ready.", "ok");
+      addLog("3D", "Studio daylight twin rendered (silver/navy chassis, gold tail, red hook).", "info");
+      addLog("YOLO", `Tracking ${state.targetMeta.cls} (${state.targetMeta.weight}g).`, "info");
+    });
+  </script>
+</body>
+</html>
